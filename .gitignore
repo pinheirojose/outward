@@ -1,6 +1,1 @@
-# Pictures and NASA picture-of-the-day data are left out of this public repo:
-# many of them belong to their photographers.
-/img/
-/pod/
-/tools/published.json
 __pycache__/
