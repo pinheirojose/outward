@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Outward</title>
+<meta name="claude:search" content="An endless scroll through the universe, from Earth to the oldest light and round again, told by how long light takes to travel. Spinning planets you can drag, space photos and facts, with pictures from NASA's archive between the stops. Also has NASA's Astronomy Picture of the Day with a calendar that opens on today and goes back to 1995, a fact finder, a photo gallery and your age and weight on other worlds. In English and European Portuguese (português de Portugal), with a language switch. Dark, full screen. An astronomy or space explorer app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+  <a class="brand" href="#journey">Outward</a>
+  <nav aria-label="Sections" data-a="aNav"><a href="#journey" data-t="journey">Journey</a><a href="#today" data-t="today">Today</a><a href="#facts" data-t="facts">Facts</a><a href="#photos" data-t="photos">Photos</a><a href="#you" data-t="you">You</a></nav>
+  <button id="lang"></button>
+</header>
+
+<main id="v-journey" class="view">
+  <h1 class="sr" data-t="h1">Outward, a journey through the universe</h1>
+  <div id="space" aria-hidden="true"><canvas id="sky"></canvas><canvas id="gl"></canvas></div>
+  <div id="road"></div>
+  <div id="bar"><button id="home" aria-label="Back home to Earth" data-a="aHome" disabled><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.500 9.500V20h11V9.500"/></svg><span data-t="home">Home</span></button><b id="now">Earth</b><div id="track" role="group" aria-label="Stops, nearest to farthest" data-a="aTrack"></div><button id="next" aria-label="Next stop" data-a="aNext"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div>
+</main>
+
+<main id="v-today" class="view page" hidden>
+  <article id="pic" aria-live="polite"></article>
+  <div class="row steps"><button id="dprev"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span data-t="dprev">Day before</span></button><button id="dnext"><span data-t="dnext">Day after</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button id="dtoday" data-t="dtoday">Today</button><button id="drand" data-t="drand">Surprise me</button></div>
+  <section id="cal" aria-label="Calendar of pictures" data-a="aCal">
+    <div class="row head"><button id="mprev" aria-label="Previous month" data-a="aPrevM"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><select id="month" aria-label="Month" data-a="aMonth"></select><select id="year" aria-label="Year" data-a="aYear"></select><button id="mnext" aria-label="Next month" data-a="aNextM"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="week" aria-hidden="true"><span data-t="mon">Mon</span><span data-t="tue">Tue</span><span data-t="wed">Wed</span><span data-t="thu">Thu</span><span data-t="fri">Fri</span><span data-t="sat">Sat</span><span data-t="sun">Sun</span></div>
+    <div id="days"></div><p id="calnote" class="small"></p>
+  </section>
+  <section id="same" hidden><h2 id="samehead"></h2><div id="samerow"></div></section>
+  <p class="small" data-t="pod">Pictures, stories and credits come from <a href="https://apod.nasa.gov/apod/astropix.html">NASA’s Astronomy Picture of the Day</a>, by Robert Nemiroff and Jerry Bonnell. A new one is added here every day. Many pictures belong to the photographers named in the credit.</p>
+</main>
+
+<main id="v-facts" class="view page" hidden>
+  <section class="big"><p id="fcat"></p><h1 id="fhead"></h1><p id="fbody"></p>
+    <div class="row"><button id="another" class="solid" data-t="another">Another fact</button><button id="save" aria-pressed="false">Save</button></div></section>
+  <section><div class="row" id="filters" role="group" aria-label="Filter facts" data-a="aFilter"></div><div id="flist"></div></section>
+</main>
+
+<main id="v-photos" class="view page" hidden>
+  <h1 data-t="wall">The universe in pictures</h1>
+  <div id="grid" class="wall"></div>
+  <section class="credits"><h2 data-t="from">Where the pictures come from</h2>
+    <p data-t="maps">Photo credits are under each picture. The globes use maps made from spacecraft data, collected by the <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia project</a>: textures by Askaniy Anpilogov, Björn Jónsson, FarGetaNik, John Van Vliet, MrSpace43, AstroChara and others, from NASA, JPL-Caltech, USGS, SwRI, MSSS, ASI, INAF and SDO data, resized and brightened. Maps are under Creative Commons licences, and those of Uranus and Pluto (CC BY-NC-SA 3.0) are for non-commercial use only.</p>
+    <p data-t="drawn">On the journey, the view back from Voyager 1, the M87 black hole and the glowing fog of first light are drawings made for this app, not photographs. Some photos are resized or cropped.</p></section>
+</main>
+
+<main id="v-you" class="view page" hidden>
+  <h1 data-t="youh">Your age and weight, elsewhere</h1>
+  <div class="row in"><label><span data-t="age">Your age in years</span><input id="age" type="number" inputmode="decimal" min="0" max="120" value="35"></label>
+  <label><span data-t="kg">Your weight in kg</span><input id="kg" type="number" inputmode="decimal" min="1" max="400" value="70"></label></div>
+  <div id="worlds"></div>
+  <p class="small" data-t="fine">Weight is what a bathroom scale from Earth would read. Age counts that world’s own years. For the gas and ice giants, gravity is taken at the cloud tops. Figures from NASA’s planetary fact sheet.</p>
+</main>
+
+<dialog id="box"><button id="close" aria-label="Close photo" data-a="aClose"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img id="boximg" alt=""><div id="boxtext"></div></dialog>
+<script src="data.js"></script><script src="data.pt.js"></script><script src="app.js"></script>
+</body></html>
