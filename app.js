@@ -32,12 +32,12 @@ const fill = s => s.replace(/\{(\w+):?([^}]*)\}/g, (_, k, v) => {
 const sky = $('sky'), g = sky.getContext('2d');
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const stars = Array.from({ length: 420 }, () => ({ x: rnd() * 2 - 1, y: rnd() * 2 - 1, z: rnd() * .9 + .1, c: ['#fff', '#fff', '#ffe2bd', '#cfe0ff'][rnd() * 4 | 0] }));
-function drawSky(v) {
+function drawSky(v, lit = 1) {
   g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); const S = Math.max(W, H) * .3;
   for (const p of stars) {
     p.z -= v * .02; if (p.z < .1) p.z += .9; else if (p.z > 1) p.z -= .9;
     const x = W / 2 + p.x / p.z * S, y = H / 2 + p.y / p.z * S; if (x < -50 || y < -50 || x > W + 50 || y > H + 50) continue;
-    const r = .5 + (1 - p.z) * .9; g.globalAlpha = .25 + (1 - p.z) * .6; g.fillStyle = g.strokeStyle = p.c;
+    const r = .5 + (1 - p.z) * .9; g.globalAlpha = (.25 + (1 - p.z) * .6) * lit; g.fillStyle = g.strokeStyle = p.c;
     if (Math.abs(v) > .03) { const q = p.z + v * .09; g.lineWidth = r * 1.3; g.beginPath(); g.moveTo(x, y); g.lineTo(W / 2 + p.x / q * S, H / 2 + p.y / q * S); g.stroke(); }
     else { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
   }
@@ -132,7 +132,7 @@ function add(cls, html, o) { const el = document.createElement('section'); el.cl
 function stopHTML(stop) {
   const s = stopIn(stop);
   const ph = PHOTOS.find(p => p.img === s.img?.replace('-wide', ''));
-  const note = NOTE[s.kind] ? T(...NOTE[s.kind]) : ph ? T('Photo: ', 'Foto: ') + ph.credit + '.' : s.kind === 'globe' && gl ? T('Drag the globe to turn it.', 'Arrasta o globo para o rodar.') : '';
+  const note = s.note ? s.note : NOTE[s.kind] ? T(...NOTE[s.kind]) : ph ? T('Photo: ', 'Foto: ') + ph.credit + '.' : s.kind === 'globe' && gl ? T('Drag the globe to turn it.', 'Arrasta o globo para o rodar.') : '';
   return `${s.kind === 'photo' ? '<div class="photo"></div>' : ''}<div class="spot">${s.kind === 'map' ? `<img alt=""><span class="here">${T('We are about here', 'Estamos mais ou menos aqui')}</span>` : s.kind === 'dot' ? `<i class="dot"></i><span class="sun">${T('The Sun', 'O Sol')}</span>` : ''}</div>
   <div class="card"><h2 tabindex="-1">${s.full || s.name}</h2><p class="time">${s.id === 'earth' ? s.time : T('Light takes ', 'A luz demora ') + s.time}</p><p class="dist">${fill(s.dist)}</p><h3>${s.title}</h3><div class="beats"><p class="b1">${s.text}</p><div class="b2">
   <dl>${s.figs.map(f => `<div><dt>${fill(f[0])}</dt><dd>${f[1]}</dd></div>`).join('')}</dl><p class="clock">${fill(s.clock)}</p><p class="note">${note}</p></div></div></div>`;
@@ -151,11 +151,15 @@ function measure() {
   let top = 0; unit = Math.round(H * (two.matches ? .75 : 1));
   for (const e of road) { e.n = e.stop && two.matches ? 2 : 1; if (e.u !== unit * 10 + e.n) { e.u = unit * 10 + e.n; e.el.innerHTML = ''; e.el.append(e.layer, ...Array.from({ length: e.n }, () => { const s = document.createElement('i'); s.style.height = unit + 'px'; return s; })); } e.top = top; top += e.n * unit; }
 }
+// Fetch and decode what is coming while it is still far off, so nothing pops in or stalls the flight.
+const ready = u => { const i = new Image(); i.src = u; return i.decode().then(() => i, () => i); };
 function wake(e) {
   if (e.awake) return; e.awake = 1; const s = e.stop;
-  if (s?.kind === 'photo') { const p = e.el.querySelector('.photo'); p.style.backgroundImage = `url(img/${s.img}.jpg)`; p.style.backgroundPosition = s.pos?.[innerWidth <= 760 ? 1 : 0] || 'center'; }
+  if (s?.tex) load(s.tex); if (s?.rings) load('rings', 'png');
+  if (s?.kind === 'photo') { const p = e.el.querySelector('.photo'); const u = `img/${s.img}.jpg`; ready(u).then(() => p.style.backgroundImage = `url(${u})`); p.style.backgroundPosition = s.pos?.[innerWidth <= 760 ? 1 : 0] || 'center'; }
   if (s?.kind === 'map') e.spot.querySelector('img').src = `img/${s.img}.jpg`;
-  if (e.pic) (e.pick ??= randomPic()).then(inLang).then(a => {
+  if (e.pic) (e.pick ??= randomPic()).then(inLang).then(async a => {
+    await ready(a.big);
     e.el.querySelector('.frame').innerHTML = `<img alt="${esc(a.alt || a.title)}" src="${esc(a.big)}">`;
     e.el.querySelector('.words').innerHTML = `<p>${T('NASA’s picture for ', 'A imagem da NASA de ')}${nice(a.date)}</p><h2${a.en}>${esc(a.title)}</h2><p class="tale"${a.en}>${esc(short(a.text))}</p><p class="note">${esc(a.credit)}</p><a class="btn" href="#day-${a.date}">${T('Read the full story', 'Abrir esta imagem')}</a>`;
   }).catch(() => { e.el.querySelector('.words').innerHTML = `<p>${T('From NASA’s archive', 'Do arquivo da NASA')}</p><h2>${T('This picture did not load', 'Esta imagem não carregou')}</h2><p>${T('Keep scrolling. The next one may.', 'Continua a deslizar. A próxima talvez carregue.')}</p>`; });
@@ -166,18 +170,18 @@ const glide = y => scrollTo({ top: y, behavior: still.matches ? 'auto' : 'smooth
 function jump(d) { const stops = road.filter(e => e.stop), k = stops.indexOf(here) + d; if (stops[k]) glide(stops[k].top); }
 $('track').onclick = ev => { const b = ev.target.closest('button'); if (b) scrollTo(0, road.find(e => e.stop && e.lap === (here?.lap || 0) && e.i === +b.dataset.i).top); };
 $('next').onclick = () => glide((Math.round(scrollY / unit) + 1) * unit);
-function goHome() { scrollTo(0, 0); $('road').querySelector('h2').focus({ preventScroll: true }); if (!still.matches) { speed = -1; lastY = 0; } dirty = 1; }
+function goHome() { scrollTo(0, 0); cam = 0; $('road').querySelector('h2').focus({ preventScroll: true }); if (!still.matches) { speed = -1; lastY = 0; } dirty = 1; }
 $('home').onclick = goHome;
 document.querySelectorAll('a[href="#journey"]').forEach(a => a.addEventListener('click', () => { if (view === 'journey') goHome(); }));
 addEventListener('keydown', e => { if (view !== 'journey' || e.target.matches('input,select')) return; if (e.key === 'ArrowRight') jump(1); if (e.key === 'ArrowLeft') jump(-1); });
 const ramp = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-// Scroll is free. Around each step the scene holds still enough to read; the flight happens in between.
-const flow = x => { const k = Math.floor(x), f = x - k; return k + Math.max(0, Math.min(1, (f - .3) / .4)); };
+// Scroll is free. The flight slows down near each scene, so it can be read, and speeds up in between. It never stops and has no corners.
+const flow = x => x - .8 * Math.sin(2 * Math.PI * x) / (2 * Math.PI);
 function place(e, raw) {
   const x = flow(raw); e.raw = raw;
   const L = e.layer.style, last = e.n - 1, s = e.stop, calm = still.matches;
   e.near = ramp(-1, 0, x); e.past = Math.max(0, Math.min(1, x - last)); e.alpha = ramp(-.92, -.45, x) * (1 - ramp(.35, .8, e.past));
-  const text = ramp(-.42, -.06, x) * (1 - ramp(.06, .42, e.past)), move = calm ? 0 : (1 - ramp(-.42, 0, x)) * 34 - ramp(0, .42, e.past) * 34, grow = calm ? 1 : 1 + ramp(0, .5, e.past) * .08 - (1 - ramp(-.42, 0, x)) * .06;
+  const text = ramp(-.5, -.13, x) * (1 - ramp(.13, .5, e.past)), move = calm ? 0 : (1 - ramp(-.42, 0, x)) * 34 - ramp(0, .42, e.past) * 34, grow = calm ? 1 : 1 + ramp(0, .5, e.past) * .08 - (1 - ramp(-.42, 0, x)) * .06;
   e.layer.classList.add('on'); L.pointerEvents = text > .6 ? 'auto' : 'none';
   for (const w of e.words ??= [...e.layer.querySelectorAll('.card,.words,.fact')]) { w.style.opacity = text; w.style.transform = `translateY(${move - (calm ? 0 : (raw - last / 2) * 16)}px) scale(${grow})`; }
   if (e.n === 2) { const t = ramp(.3, .7, x); e.b1 ??= e.layer.querySelector('.b1'); e.b2 ??= e.layer.querySelector('.b2'); e.b1.style.opacity = 1 - ramp(0, .5, t); e.b2.style.opacity = ramp(.5, 1, t); e.b2.style.pointerEvents = t > .5 ? 'auto' : 'none'; }
@@ -186,25 +190,29 @@ function place(e, raw) {
   if (far) { const z = calm ? 1 : (s?.kind === 'photo' ? .72 + .28 * e.near : .25 + .75 * e.near) * (1 + e.past * e.past * 1.6) * (1 + .06 * (raw + 1)); far.style.opacity = e.alpha; far.style.scale = z; }
 }
 const markTrack = () => document.querySelectorAll('#track button').forEach((x, i) => { x.classList.toggle('past', i < cur); i === cur ? x.setAttribute('aria-current', 'step') : x.removeAttribute('aria-current'); });
+// The bar shows the stop and its distance in light-years, so the count grows as you go.
+const far = n => { const [d, w] = n >= 1e9 ? [1e9, T(' billion', ' mil milhões de')] : n >= 1e6 ? [1e6, T(' million', ' milhões de')] : [1, '']; return `${(n / d).toLocaleString(T('en', 'pt-PT'), { maximumFractionDigits: n < 1 ? 8 : 1 })}${w} ${T('light-years', 'anos-luz')}`; };
+const nameBar = () => { $('now').innerHTML = `${stopIn(here.stop).name} <small>${far(here.stop.ly)}</small>`; };
 function locate() {
-  const pos = scrollY / unit, was = active; active = []; let k = 0;
+  const pos = cam / unit, was = active; active = []; let k = 0;
   for (let i = 0; i < road.length; i++) { const e = road[i], x = pos - e.top / unit; if (x < -4) break; if (x > -1 && x < e.n) { active.push(e); place(e, x); if (x >= -.5) k = i; } if (x < e.n + 1) wake(e); }
   for (const e of was) if (!active.includes(e)) { e.layer.classList.remove('on'); }
   active.reverse(); // farthest first, so what is passing you is drawn on top
   const a = road[k], coming = active.find(e => pos < e.top / unit) , going = active.at(-1), m = coming && going !== coming ? ramp(-.75, -.25, flow(pos - coming.top / unit)) : 1, A = (going || a).bg, B = (coming || a).bg;
   document.body.style.backgroundColor = `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * m))})`;
   const st = a.stop ? a : road.slice(0, k).findLast(e => e.stop);
-  if (st && st !== here) { here = st; cur = st.i; $('now').textContent = stopIn(st.stop).name; store.set('stop', st.stop.id); markTrack(); }
+  if (st && st !== here) { here = st; cur = st.i; nameBar(); store.set('stop', st.stop.id); markTrack(); }
   $('home').disabled = scrollY < 40;
   if (road.length - k < 32) lap();
 }
-let clock = 0, last = 0;
+let clock = 0, last = 0, cam = NaN; // cam follows the page's scroll position, evening out wheel clicks and late frames
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (view === 'journey' && !document.hidden) {
-    const y = scrollY, dy = y - lastY; lastY = y; if (dy) dirty = 1;
+    const goal = scrollY, gap = goal - cam; cam = still.matches || !(Math.abs(gap) < unit * 2.5) || Math.abs(gap) < .3 ? goal : cam + gap * (1 - Math.exp(-dt / .07));
+    const y = cam, dy = y - lastY; lastY = y; if (dy) dirty = 1;
     if (!still.matches) { clock += dt; speed += (Math.max(-1, Math.min(1, dy / 60)) - speed) * .15; dirty = 1; }
-    if (dirty) { dirty = 0; roadY = y; locate(); drawSky(Math.abs(speed) < .003 ? .0015 : speed); drawGL(clock, now); if (still.matches) for (const e of active) if (e.stop?.tex && now - (texs[e.stop.tex]?.at ?? now) < 750) dirty = 1; }
+    if (dirty) { dirty = 0; roadY = goal; locate(); drawSky(Math.abs(speed) < .003 ? .0015 : speed, 1 - .94 * Math.max(0, ...active.filter(e => e.stop?.kind === 'void').map(e => e.alpha))); drawGL(clock, now); if (still.matches) for (const e of active) if (e.stop?.tex && now - (texs[e.stop.tex]?.at ?? now) < 750) dirty = 1; }
   }
   requestAnimationFrame(frame);
 }
@@ -213,7 +221,7 @@ let shape = '';
 function size() {
   const b = $('space').getBoundingClientRect(); if (!b.width) return; W = b.width; H = b.height; D = Math.min(devicePixelRatio || 1, 2);
   for (const c of [sky, glc]) { c.width = Math.round(W * D); c.height = Math.round(H * D); } dirty = 1;
-  const now = `${two.matches} ${Math.round(W)}`; if (road.length && (now !== shape || Math.abs(H - lastH) > 160)) { const at = here, f = at ? Math.min(at.n - 1, Math.max(0, Math.round((scrollY - at.top) / unit))) : 0; shape = now; lastH = H; measure(); if (at && view === 'journey') scrollTo(0, at.top + Math.min(f, at.n - 1) * unit); }
+  const now = `${two.matches} ${Math.round(W)}`; if (road.length && (now !== shape || Math.abs(H - lastH) > 160)) { const at = here, f = at ? Math.min(at.n - 1, Math.max(0, Math.round((scrollY - at.top) / unit))) : 0; shape = now; lastH = H; measure(); if (at && view === 'journey') { scrollTo(0, at.top + Math.min(f, at.n - 1) * unit); cam = NaN; } }
 }
 const fit = new ResizeObserver(size); fit.observe($('space'));
 let drag = null;
@@ -333,7 +341,7 @@ function route() {
   for (const v of ['journey', 'today', 'facts', 'photos', 'you']) $('v-' + v).hidden = v !== view;
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.body.style.backgroundColor = PAGEBG[view] || '';
-  if (view === 'journey') { size(); if (first) { const s = road.find(e => e.stop?.id === store.get('stop')); if (s && s.i) scrollTo(0, s.top); } else if (was !== 'journey') scrollTo(0, keep); first = false; lastY = scrollY; }
+  if (view === 'journey') { size(); if (first) { const s = road.find(e => e.stop?.id === store.get('stop')); if (s && s.i) scrollTo(0, s.top); } else if (was !== 'journey') scrollTo(0, keep); first = false; lastY = cam = scrollY; }
   else if (view !== was || view !== 'today' || d) scrollTo(0, 0);
   if (view === 'today') show(d && d >= FIRST && d <= iso(new Date()) ? d : null);
 }
@@ -350,7 +358,7 @@ function speak() {
 $('lang').onclick = () => {
   lang = T('pt', 'en'); store.set('lang', lang); speak();
   for (const e of road) { e.layer.innerHTML = e.html(); e.spot = e.layer.querySelector('.spot'); e.words = e.b1 = e.b2 = e.alt = undefined; e.awake = 0; }
-  if (here) $('now').textContent = stopIn(here.stop).name; dirty = 1;
+  if (here) nameBar(); dirty = 1;
   if (view === 'today') { yearsFor = ''; show(auto ? null : shown); }
 };
 addEventListener('hashchange', route);
